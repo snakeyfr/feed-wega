@@ -1,0 +1,30 @@
+FEED WEGA - SOURCE CODE LICENSE
+Copyright (c) 2026 snakeyfr. All rights reserved.
+
+This source code is published so that people can read it. It is not open source.
+
+1. You may read this code on the page where it was published.
+
+2. Without written permission from the copyright holder you may not
+   a. copy it, or any part of it, into another project;
+   b. change it, or make anything based on it;
+   c. build it, or run anything built from it;
+   d. pass it on, publish it again, sell it, or put it under another license;
+   e. use it to make or give out modified versions, patches or updates of Feed Wega,
+      or programs that connect to its servers;
+   f. use it to train or test machine learning models.
+
+3. The names Feed Wega and Wega, the characters, pictures, models, sounds and music are not
+   part of this code and no rights to them are given here.
+
+4. The finished game, as downloaded from the official pages, may be played for free. This
+   license does not change that.
+
+5. Rights that the law or the terms of the site hosting this code give you, and that cannot be
+   taken away by a license, are not affected.
+
+6. source/crypto.c is based on TweetNaCl, which is in the public domain. This license covers
+   only what was added to it. The names of consoles belong to their owners.
+
+THE CODE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. THE COPYRIGHT
+HOLDER IS NOT LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM IT.
