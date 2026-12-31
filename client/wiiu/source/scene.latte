@@ -1,0 +1,229 @@
+; How every corner and every pixel is worked out on the Wii U. tools/latte.py turns this into shaders.h.
+
+; ------------------------------------------------------------------ corners
+; c0-c2 where the thing is, as seen from the camera; c3 how large its numbers are; c4-c7 the lens;
+; c8 how large the picture's are; c9 its light
+vertex scene_corner
+attributes 4				; r1 place, r2 on the picture, r3 colour, r4 which way it faces
+	mul r5.xyz, r1.xyz, c3.xyz | mov r5.w, 1
+	dp4 r6.x, c0, r5
+	dp4 r6.y, c1, r5
+	dp4 r6.z, c2, r5
+	mov r6.w, 1
+	dp4 r7.x, c4, r6
+	dp4 r7.y, c5, r6
+	dp4 r7.z, c6, r6
+	dp4 r7.w, c7, r6
+	dp3 r8.x, c0.xyz, r4.xyz
+	dp3 r8.y, c1.xyz, r4.xyz
+	dp3 r8.z, c2.xyz, r4.xyz
+	mov r8.w, 0
+	mul r2.xy, r2.xy, c8.xy
+	mul_sat r3, r3, c9
+	pos r7
+	param 0, r2
+	param 1, r3
+	param 2, r6
+	param 3, r8
+
+; ------------------------------------------------------------------- pixels
+; c0.x how much it shines, c0.y what is less solid than that is left out
+; c1-c9 the three lamps, whose light is painted on already: they only shine
+; c10-c18 torches and alarms: x, y, z, one over how far they reach squared, red, green, blue, and 0 for a beam
+
+pixel as_is				; the picture, times the colour
+params 0 1
+	tex r2, r0.xy, 0
+	mul r2, r2, r1
+	out r2
+
+pixel cut_out				; and with holes in it
+params 0 1
+	tex r2, r0.xy, 0
+	mul r2, r2, r1
+	killge c0.y, r2.w
+	out r2
+
+[facing]				; r3 which way it faces and r2 the way to the camera, both one long; r4.x how much they agree
+	dp3 r3.w, r3.xyz, r3.xyz
+	dp3 r2.w, r2.xyz, r2.xyz
+	rsq r3.w, r3.w
+	rsq r2.w, r2.w
+	mul r3.xyz, r3.xyz, r3.w
+	mul r5.xyz, -r2.xyz, r2.w
+	dp3 r4.x, r3.xyz, r5.xyz
+[end]
+
+[lamps]					; r6.xyz how brightly each of the three lamps gleams here
+	add r7.xyz, c1.xyz, -r2.x
+	add r8.xyz, c2.xyz, -r2.y
+	add r9.xyz, c3.xyz, -r2.z
+	mul r10.xyz, r7.xyz, r7.xyz
+	mad r10.xyz, r8.xyz, r8.xyz, r10.xyz
+	mad r10.xyz, r9.xyz, r9.xyz, r10.xyz		; how far, squared
+	mul r11.xyz, r7.xyz, r3.x | rsq r12.x, r10.x
+	mad r11.xyz, r8.xyz, r3.y, r11.xyz
+	mad r11.xyz, r9.xyz, r3.z, r11.xyz
+	mul r13.xyz, r7.xyz, r5.x | rsq r12.y, r10.y
+	mad r13.xyz, r8.xyz, r5.y, r13.xyz | rsq r12.z, r10.z
+	mul r11.xyz, r11.xyz, r12.xyz			; how much it faces them
+	mad r13.xyz, r9.xyz, r5.z, r13.xyz
+	mad r13.xyz, r13.xyz, r12.xyz, 1
+	add r13.xyz, r13.xyz, r13.xyz
+	max r13.xyz, r13.xyz, 0.0001
+	add r14.xyz, r11.xyz, r4.x
+	rsq r12.x, r13.x
+	rsq r12.y, r13.y
+	rsq r12.z, r13.z
+	mul_sat r14.xyz, r14.xyz, r12.xyz		; how well it would throw their light to the camera
+	mul r14.xyz, r14.xyz, r14.xyz
+	mul r14.xyz, r14.xyz, r14.xyz
+	mul r14.xyz, r14.xyz, r14.xyz
+	mul r14.xyz, r14.xyz, r14.xyz			; to the sixteenth
+	mul r15.xyz, r14.xyz, r14.xyz
+	mul r14.xyz, r14.xyz, r15.xyz			; and so the 48th
+	mul r15.xyz, r10.xyz, c4.xyz
+	add_sat r15.xyz, 1, -r15.xyz
+	mul r15.xyz, r15.xyz, r15.xyz			; less from further away
+	mul r6.xyz, r14.xyz, r15.xyz
+	cndgt r6.xyz, r11.xyz, r6.xyz, 0
+[end]
+
+[torches]				; r16.xyz how much light each torch gives here, r17.xyz how it gleams
+	add r7.xyz, c10.xyz, -r2.x
+	add r8.xyz, c11.xyz, -r2.y
+	add r9.xyz, c12.xyz, -r2.z
+	mul r10.xyz, r7.xyz, r7.xyz
+	mad r10.xyz, r8.xyz, r8.xyz, r10.xyz
+	mad r10.xyz, r9.xyz, r9.xyz, r10.xyz
+	mul r11.xyz, r7.xyz, r3.x | rsq r12.x, r10.x
+	mad r11.xyz, r8.xyz, r3.y, r11.xyz
+	mad r11.xyz, r9.xyz, r3.z, r11.xyz
+	mul r13.xyz, r7.xyz, r5.x | rsq r12.y, r10.y
+	mad r13.xyz, r8.xyz, r5.y, r13.xyz | rsq r12.z, r10.z
+	mul r11.xyz, r11.xyz, r12.xyz
+	mad r13.xyz, r9.xyz, r5.z, r13.xyz
+	mad r13.xyz, r13.xyz, r12.xyz, 1
+	mul r18.xyz, r9.xyz, r12.xyz			; a beam goes straight ahead, and is soft at its edge
+	add r18.xyz, r18.xyz, -0.8
+	mul_sat r18.xyz, r18.xyz, 5.882353
+	mul r19.xyz, r18.xyz, r18.xyz
+	add r18.xyz, r18.xyz, r18.xyz
+	add r18.xyz, 3, -r18.xyz
+	mul r18.xyz, r18.xyz, r19.xyz
+	max r18.xyz, r18.xyz, c17.xyz
+	mul r15.xyz, r10.xyz, c13.xyz
+	add_sat r15.xyz, 1, -r15.xyz
+	mul r15.xyz, r15.xyz, r15.xyz
+	mul r15.xyz, r15.xyz, r18.xyz
+	add r13.xyz, r13.xyz, r13.xyz
+	max r13.xyz, r13.xyz, 0.0001
+	add r14.xyz, r11.xyz, r4.x
+	rsq r12.x, r13.x
+	rsq r12.y, r13.y
+	rsq r12.z, r13.z
+	mul_sat r14.xyz, r14.xyz, r12.xyz
+	mul r14.xyz, r14.xyz, r14.xyz
+	mul r14.xyz, r14.xyz, r14.xyz
+	mul r14.xyz, r14.xyz, r14.xyz
+	mul r14.xyz, r14.xyz, r14.xyz
+	mul r19.xyz, r14.xyz, r14.xyz
+	mul r14.xyz, r14.xyz, r19.xyz
+	mul r17.xyz, r14.xyz, r15.xyz
+	cndgt r17.xyz, r11.xyz, r17.xyz, 0
+	max r11.xyz, r11.xyz, 0
+	mul r16.xyz, r11.xyz, r15.xyz
+[end]
+
+[gleams]				; adds what the lamps throw back to r0
+	dp3 r7.x, r6.xyz, c5.xyz
+	dp3 r7.y, r6.xyz, c6.xyz
+	dp3 r7.z, r6.xyz, c7.xyz
+	mad r0.xyz, r7.xyz, c0.x, r0.xyz
+[end]
+
+pixel shiny				; lamps in wet floors and metal
+params 0 1 2 3
+	tex r20, r0.xy, 0
+	mul r0, r20, r1
+	killge c0.y, r0.w
+	use facing
+	use lamps
+	use gleams
+	mov r0.w, 1
+	out r0
+
+pixel torch_lit				; and torches and alarms as well
+params 0 1 2 3
+	tex r20, r0.xy, 0
+	mul r0.w, r20.w, r1.w
+	killge c0.y, r0.w
+	use facing
+	use lamps
+	use torches
+	dp3 r7.x, r16.xyz, c14.xyz
+	dp3 r7.y, r16.xyz, c15.xyz
+	dp3 r7.z, r16.xyz, c16.xyz
+	add_sat r1.xyz, r1.xyz, r7.xyz
+	mul r0.xyz, r1.xyz, r20.xyz
+	use gleams
+	dp3 r7.x, r17.xyz, c14.xyz
+	dp3 r7.y, r17.xyz, c15.xyz
+	dp3 r7.z, r17.xyz, c16.xyz
+	mad r0.xyz, r7.xyz, c0.x, r0.xyz
+	mov r0.w, 1
+	out r0
+
+; Smooths the steps in slanting edges, on the way from the facility's own sheet to the television:
+; it looks along an edge and mixes a little of both sides. c0.xy the size of a dot, c1.xyz how bright each colour is
+pixel smoothed
+params 0
+	add r1.xy, r0.xy, -c0.xy
+	add r2.xy, r0.xy, c0.xy
+	mov r6.x, r2.x | mov r6.y, r1.y | mov r6.z, r1.x | mov r6.w, r2.y
+	tex r3, r1.xy, 0
+	tex r4, r2.xy, 0
+	tex r5, r6.xy, 0
+	tex r7, r6.zw, 0
+	tex r8, r0.xy, 0
+	dp3 r9.x, r3.xyz, c1.xyz		; up and left, up and right, down and left, down and right, and here
+	dp3 r9.y, r5.xyz, c1.xyz
+	dp3 r9.z, r7.xyz, c1.xyz
+	dp3 r9.w, r4.xyz, c1.xyz
+	dp3 r10.x, r8.xyz, c1.xyz
+	add r11.x, r9.x, r9.y | add r11.y, r9.z, r9.w | add r11.z, r9.x, r9.z | add r11.w, r9.y, r9.w
+	add r12.x, r11.y, -r11.x | add r12.y, r11.z, -r11.w	; which way the edge runs
+	add r11.x, r11.x, r11.y
+	mul r11.x, r11.x, 0.03125
+	max r11.x, r11.x, 0.0078125
+	max r13.x, r12.x, -r12.x | max r13.y, r12.y, -r12.y
+	min r13.x, r13.x, r13.y
+	add r13.x, r13.x, r11.x
+	rcp r13.x, r13.x
+	mul r12.xy, r12.xy, r13.x
+	max r12.xy, r12.xy, -8.0
+	min r12.xy, r12.xy, 8.0
+	mul r12.xy, r12.xy, c0.xy
+	mad r14.xy, r12.xy, -0.1666667, r0.xy
+	mad r15.xy, r12.xy, 0.1666667, r0.xy
+	mad r16.xy, r12.xy, -0.5, r0.xy
+	mad r17.xy, r12.xy, 0.5, r0.xy
+	tex r14, r14.xy, 0
+	tex r15, r15.xy, 0
+	tex r16, r16.xy, 0
+	tex r17, r17.xy, 0
+	add r14.xyz, r14.xyz, r15.xyz
+	mul r14.xyz, r14.xyz, 0.5		; a little of it
+	add r16.xyz, r16.xyz, r17.xyz
+	mul r16.xyz, r16.xyz, 0.25
+	mad r16.xyz, r14.xyz, 0.5, r16.xyz	; and more
+	dp3 r18.x, r16.xyz, c1.xyz
+	min r19.x, r9.x, r9.y | min r19.y, r9.z, r9.w | max r19.z, r9.x, r9.y | max r19.w, r9.z, r9.w
+	min r19.x, r19.x, r19.y | max r19.z, r19.z, r19.w
+	min r19.x, r19.x, r10.x | max r19.z, r19.z, r10.x
+	setgt r18.y, r19.x, r18.x
+	setgt r18.z, r18.x, r19.z
+	max r18.y, r18.y, r18.z
+	cndgt r0.xyz, r18.y, r14.xyz, r16.xyz	; more is too much if it is brighter or darker than all that is near
+	mov r0.w, 1
+	out r0
