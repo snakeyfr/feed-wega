@@ -33,7 +33,11 @@ Claude wrote the code and made most of the models, textures and text, directed b
 
 ## About
 
-This page holds the finished game, not its source code. More pictures are on [itch.io](https://snakey98.itch.io/feed-wega).
+More pictures are on [itch.io](https://snakey98.itch.io/feed-wega).
+
+## Source code
+
+The code of the game that runs on the consoles is in [client](client), so that you can read it. It is **not open source**: all rights are reserved, and you may not copy, change, build or reuse it. See [LICENSE.txt](LICENSE.txt). The server and the key that signs updates are not included.
 
 Inspired by the game "Feed Maltigi" on Roblox. A fan-made homebrew game, not made or approved by Nintendo, Sony or Roblox.
 
